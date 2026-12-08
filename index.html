@@ -775,7 +775,7 @@
                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">ข้อมูลทั้งหมดถูกเก็บในเบราว์เซอร์อัตโนมัติ สามารถดาวน์โหลดไฟล์สำรองหรือส่งออกเป็น CSV สำหรับ Excel ได้</p>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <button type="button" onclick="exportDataJSON()" class="p-4 rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-obsidian-700 hover:border-durian-500 text-left space-y-2 transition">
                         <div class="w-10 h-10 rounded-xl bg-durian-500/15 text-durian-600 dark:text-durian-400 flex items-center justify-center">
                             <i data-lucide="download" class="w-5 h-5"></i>
@@ -800,14 +800,43 @@
                         <div class="text-xs text-slate-500 dark:text-slate-400">กู้คืนข้อมูลจากไฟล์ JSON ที่สำรองไว้</div>
                         <input type="file" accept=".json,application/json" onchange="importDataJSON(event)" class="hidden">
                     </label>
+                </div>
 
-                    <button type="button" onclick="resetToSampleData()" class="p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 hover:border-rose-500 text-left space-y-2 transition">
-                        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-                            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                <!-- จัดการลบสวน / แปลง -->
+                <div class="pt-4 border-t border-slate-200/80 dark:border-obsidian-700 space-y-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">จัดการลบสวน / แปลง</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">การลบสวน/แปลงจะลบข้อมูลต้นทุเรียนและสถิติผลผลิตที่ผูกกับสวน/แปลงนั้นด้วย</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
+                        <!-- ลบแปลงแบบเลือกแปลงได้ -->
+                        <div class="lg:col-span-2 p-4 rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-obsidian-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex-1 min-w-0">
+                                <label for="delete-selected-orchard-select" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                    เลือกสวน / แปลงที่ต้องการลบ
+                                </label>
+                                <select id="delete-selected-orchard-select" class="w-full px-3.5 py-2.5 bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-obsidian-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500/40">
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+                            <button type="button" onclick="deleteSelectedOrchard()" class="sm:self-end px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-[0.98] shrink-0">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                <span>ลบแปลงที่เลือก</span>
+                            </button>
                         </div>
-                        <div class="font-bold text-sm text-rose-700 dark:text-rose-400">รีเซ็ตข้อมูลตัวอย่าง</div>
-                        <div class="text-xs text-rose-600/80 dark:text-rose-300/80">คืนค่าข้อมูลเริ่มต้น (2 สวน 8 ต้น)</div>
-                    </button>
+
+                        <!-- ลบแปลงทั้งหมด -->
+                        <button type="button" onclick="deleteAllOrchards()" class="p-4 rounded-2xl bg-rose-50/80 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 hover:border-rose-500 text-left flex flex-col justify-between gap-2 transition active:scale-[0.99]">
+                            <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                                <i data-lucide="trash" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-rose-700 dark:text-rose-400">ลบแปลงทั้งหมด</div>
+                                <div class="text-xs text-rose-600/80 dark:text-rose-300/80 mt-0.5">ลบทุกสวน/แปลงและต้นทุเรียนทั้งหมดในระบบ</div>
+                            </div>
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1524,6 +1553,80 @@
                     qrOrchardFilter.value = prevQrOrchard || (activeOrchardFilter !== 'all' ? activeOrchardFilter : 'all');
                 }
             }
+            populateDeleteOrchardDropdown();
+        }
+
+        function populateDeleteOrchardDropdown() {
+            const select = document.getElementById('delete-selected-orchard-select');
+            if (!select) return;
+            if (!Array.isArray(appData.orchards) || appData.orchards.length === 0) {
+                select.innerHTML = '<option value="">ไม่มีแปลง/สวนในระบบ</option>';
+                select.disabled = true;
+                return;
+            }
+            select.disabled = false;
+            const prevVal = select.value;
+            select.innerHTML = appData.orchards.map(o => {
+                const treeCount = appData.trees.filter(t => t.orchardId === o.id).length;
+                return `<option value="${o.id}">${o.name} (${o.id}) • ${treeCount} ต้น</option>`;
+            }).join('');
+            if (prevVal && appData.orchards.some(o => o.id === prevVal)) {
+                select.value = prevVal;
+            }
+        }
+
+        function deleteSelectedOrchard() {
+            const select = document.getElementById('delete-selected-orchard-select');
+            const targetId = select ? select.value : '';
+            if (!targetId) {
+                showToast('ไม่มีสวน/แปลงให้ลบ', 'warning');
+                return;
+            }
+            const orchard = appData.orchards.find(o => o.id === targetId);
+            if (!orchard) {
+                showToast('ไม่พบสวน/แปลงที่เลือก', 'error');
+                return;
+            }
+            const treeCount = appData.trees.filter(t => t.orchardId === targetId).length;
+            customConfirm(
+                `ลบ "${orchard.name}" (${orchard.id})?`,
+                `ระบบจะลบแปลงนี้พร้อมต้นทุเรียน ${treeCount} ต้น และบันทึกผลผลิตที่เกี่ยวข้องทั้งหมดออกจากระบบ`,
+                () => {
+                    appData.orchards = appData.orchards.filter(o => o.id !== targetId);
+                    appData.trees = appData.trees.filter(t => t.orchardId !== targetId);
+                    appData.annualRecords = appData.annualRecords.filter(r => r.orchardId !== targetId);
+                    if (activeOrchardFilter === targetId) {
+                        activeOrchardFilter = 'all';
+                    }
+                    saveData();
+                    populateOrchardDropdowns();
+                    renderDashboard();
+                    showToast(`ลบ "${orchard.name}" เรียบร้อยแล้ว`);
+                }
+            );
+        }
+
+        function deleteAllOrchards() {
+            if (!Array.isArray(appData.orchards) || appData.orchards.length === 0) {
+                showToast('ไม่มีสวน/แปลงในระบบให้ลบ', 'warning');
+                return;
+            }
+            const totalOrchards = appData.orchards.length;
+            const totalTrees = appData.trees.length;
+            customConfirm(
+                `ยืนยันลบแปลงทั้งหมด (${totalOrchards} แปลง)?`,
+                `การดำเนินการนี้จะลบทุกสวน/แปลง ต้นทุเรียนทั้งหมด ${totalTrees} ต้น และประวัติผลผลิตทั้งหมดออกจากระบบทันที`,
+                () => {
+                    appData.orchards = [];
+                    appData.trees = [];
+                    appData.annualRecords = [];
+                    activeOrchardFilter = 'all';
+                    saveData();
+                    populateOrchardDropdowns();
+                    renderDashboard();
+                    showToast('ลบแปลงและข้อมูลทั้งหมดเรียบร้อยแล้ว');
+                }
+            );
         }
 
         function getTreeQRKey(tree) {
@@ -2824,17 +2927,6 @@
             };
             reader.readAsText(file);
             event.target.value = '';
-        }
-
-        function resetToSampleData() {
-            customConfirm('รีเซ็ตเป็นข้อมูลตัวอย่างเริ่มต้น?', 'ข้อมูลที่คุณแก้ไขหรือเพิ่มเองทั้งหมดจะถูกแทนที่ด้วยข้อมูลตัวอย่างเริ่มต้น (2 สวน 8 ต้น)', () => {
-                appData = createSampleData();
-                activeOrchardFilter = 'all';
-                saveData();
-                populateOrchardDropdowns();
-                renderDashboard();
-                showToast('รีเซ็ตเป็นข้อมูลตัวอย่างเรียบร้อยแล้ว');
-            });
         }
 
         function showToast(message, type = 'success') {
