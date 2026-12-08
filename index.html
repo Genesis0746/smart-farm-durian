@@ -2879,6 +2879,133 @@
             lucide.createIcons();
         }
 
+        function buildDurianIconSvgString() {
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+              <defs>
+                <linearGradient id="modernBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#0b1f15"/>
+                  <stop offset="55%" stop-color="#113322"/>
+                  <stop offset="100%" stop-color="#07130d"/>
+                </linearGradient>
+                <linearGradient id="ringAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#4ade80"/>
+                  <stop offset="55%" stop-color="#22c55e"/>
+                  <stop offset="100%" stop-color="#fbbf24"/>
+                </linearGradient>
+                <linearGradient id="durianModernGrad" x1="15%" y1="5%" x2="85%" y2="95%">
+                  <stop offset="0%" stop-color="#a3e635"/>
+                  <stop offset="45%" stop-color="#22c55e"/>
+                  <stop offset="100%" stop-color="#15803d"/>
+                </linearGradient>
+                <linearGradient id="goldAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fde047"/>
+                  <stop offset="100%" stop-color="#f59e0b"/>
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="512" height="512" fill="url(#modernBg)"/>
+              <g fill="none" stroke="url(#ringAccent)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">
+                <path d="M 104 166 L 104 122 Q 104 104 122 104 L 166 104"/>
+                <path d="M 346 104 L 390 104 Q 408 104 408 122 L 408 166"/>
+                <path d="M 104 346 L 104 390 Q 104 408 122 408 L 166 408"/>
+                <path d="M 346 408 L 390 408 Q 408 408 408 390 L 408 346"/>
+              </g>
+              <path d="M 256 122 C 254 96 266 76 286 66" fill="none" stroke="url(#goldAccent)" stroke-width="14" stroke-linecap="round"/>
+              <path d="M 264 108 C 296 74 346 72 372 96 C 344 126 298 130 264 108 Z" fill="#4ade80"/>
+              <g transform="translate(256, 256)">
+                <g fill="url(#durianModernGrad)">
+                  <polygon points="0,-124 -14,-96 14,-96"/>
+                  <polygon points="46,-114 22,-90 48,-76"/>
+                  <polygon points="86,-86 56,-70 74,-48"/>
+                  <polygon points="112,-42 80,-36 90,-10"/>
+                  <polygon points="118,8 86,4 88,32"/>
+                  <polygon points="104,58 76,42 70,68"/>
+                  <polygon points="72,98 52,72 36,92"/>
+                  <polygon points="28,118 18,86 -4,94"/>
+                  <polygon points="-28,118 4,94 -18,86"/>
+                  <polygon points="-72,98 -36,92 -52,72"/>
+                  <polygon points="-104,58 -70,68 -76,42"/>
+                  <polygon points="-118,8 -88,32 -86,4"/>
+                  <polygon points="-112,-42 -90,-10 -80,-36"/>
+                  <polygon points="-86,-86 -74,-48 -56,-70"/>
+                  <polygon points="-46,-114 -48,-76 -22,-90"/>
+                </g>
+                <ellipse cx="0" cy="4" rx="86" ry="96" fill="url(#durianModernGrad)"/>
+                <path d="M 0 -86 C -26 -36 -26 52 0 94" fill="none" stroke="#0b1f15" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+                <path d="M 0 -86 C 26 -36 26 52 0 94" fill="none" stroke="#0b1f15" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+                <path d="M -42 -48 C -56 -22 -56 26 -38 56" fill="none" stroke="#fef08a" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+              </g>
+              <circle cx="378" cy="378" r="22" fill="#0b1f15"/>
+              <circle cx="378" cy="378" r="14" fill="url(#goldAccent)"/>
+            </svg>`;
+        }
+
+        function renderSvgToPngDataUrl(svgString, size) {
+            return new Promise((resolve) => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+                    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    img.onload = function() {
+                        ctx.drawImage(img, 0, 0, size, size);
+                        URL.revokeObjectURL(url);
+                        resolve(canvas.toDataURL('image/png'));
+                    };
+                    img.onerror = function() {
+                        URL.revokeObjectURL(url);
+                        resolve(null);
+                    };
+                    img.src = url;
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function setupHomeScreenPngIcons() {
+            const svgStr = buildDurianIconSvgString();
+            const png180 = await renderSvgToPngDataUrl(svgStr, 180);
+            const png512 = await renderSvgToPngDataUrl(svgStr, 512);
+
+            if (png180) {
+                const appleLink = document.getElementById('apple-touch-icon-link');
+                if (appleLink) {
+                    appleLink.setAttribute('href', png180);
+                }
+            }
+
+            if (png512) {
+                const manifestLink = document.getElementById('dynamic-manifest-link');
+                if (manifestLink) {
+                    const basePath = window.location.pathname.replace(/[^/]*$/, '') || '/';
+                    const manifestObj = {
+                        name: 'Smart Farm ทุเรียน',
+                        short_name: 'Smart Farm ทุเรียน',
+                        description: 'ระบบจดบันทึกข้อมูลต้นทุเรียนรายต้น สแกน QR Code คำนวณวันเก็บเกี่ยว บันทึกโรค และสถิติผลผลิตรายปี',
+                        start_url: basePath,
+                        scope: basePath,
+                        display: 'standalone',
+                        background_color: '#070b09',
+                        theme_color: '#16a34a',
+                        lang: 'th',
+                        icons: [
+                            {
+                                src: png512,
+                                sizes: '512x512',
+                                type: 'image/png',
+                                purpose: 'any maskable'
+                            }
+                        ]
+                    };
+                    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+                    manifestLink.setAttribute('href', URL.createObjectURL(manifestBlob));
+                }
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
             loadData();
